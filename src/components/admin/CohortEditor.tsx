@@ -36,6 +36,8 @@ type Form = {
   image_url: string;
   duration_weeks: string;
   start_date: string;
+  sessions_per_week: string;
+  class_duration_hours: string;
   end_date: string;
   registration_deadline: string;
   payment_deadline: string;
@@ -52,7 +54,7 @@ type Form = {
 
 const EMPTY: Form = {
   programme_name: "", cohort_number: "1", title: "", slug: "", description: "", about: "", category: "",
-  skills: "", tagline: "", why_text: "", audience: "", not_for: "", included: "", seo_title: "", seo_description: "", image_url: "", duration_weeks: "", start_date: "", end_date: "", registration_deadline: "",
+  skills: "", tagline: "", why_text: "", audience: "", not_for: "", included: "", seo_title: "", seo_description: "", image_url: "", duration_weeks: "", start_date: "", sessions_per_week: "", class_duration_hours: "", end_date: "", registration_deadline: "",
   payment_deadline: "", seat_hold_hours: "48",
   learning_format: "virtual", class_schedule: "", tuition_fee: "", early_bird_fee: "", early_bird_deadline: "",
   seat_capacity: "", faqs: [], modules: [],
@@ -87,6 +89,24 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
+function parseClassSchedule(value: string | null) {
+  const match = value?.match(/^(?:(\d+) times per week,?\s*)?(?:(\d+(?:\.\d+)?) hours? per class,?\s*)?(.*)$/i);
+  return {
+    sessions_per_week: match?.[1] ?? "",
+    class_duration_hours: match?.[2] ?? "",
+    class_schedule: match?.[3]?.trim() ?? value ?? "",
+  };
+}
+
+function formatClassSchedule(form: Form): string | null {
+  const parts = [
+    form.sessions_per_week.trim() ? `${form.sessions_per_week.trim()} times per week` : "",
+    form.class_duration_hours.trim() ? `${form.class_duration_hours.trim()} hours per class` : "",
+    form.class_schedule.trim(),
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
 export function CohortEditor({
   cohortId,
   onDone,
@@ -118,7 +138,8 @@ export function CohortEditor({
           skills: c.skills.join("\n"), tagline: c.tagline ?? "", why_text: c.why_text ?? "",
           audience: c.audience.join("\n"), not_for: c.not_for.join("\n"), included: c.included.join("\n"),
           seo_title: c.seo_title ?? "", seo_description: c.seo_description ?? "", image_url: c.image_url ?? "",
-          duration_weeks: c.duration_weeks?.toString() ?? "", start_date: c.start_date ?? "", end_date: c.end_date ?? "",
+          duration_weeks: c.duration_weeks?.toString() ?? "", start_date: c.start_date ?? "",
+          ...parseClassSchedule(c.class_schedule), end_date: c.end_date ?? "",
           registration_deadline: c.registration_deadline ?? "", payment_deadline: c.payment_deadline ?? "",
           seat_hold_hours: String(c.seat_hold_hours ?? 48), learning_format: c.learning_format,
           class_schedule: c.class_schedule ?? "", tuition_fee: c.tuition_fee?.toString() ?? "",
@@ -168,6 +189,10 @@ export function CohortEditor({
     ] as const) {
       if (v.trim() !== "" && (!Number.isFinite(Number(v)) || Number(v) < 0)) return `${label} must be a positive number.`;
     }
+    if (form.sessions_per_week.trim() !== "" && (!Number.isInteger(Number(form.sessions_per_week)) || Number(form.sessions_per_week) < 1))
+      return "Sessions per week must be a whole number of 1 or more.";
+    if (form.class_duration_hours.trim() !== "" && (!Number.isFinite(Number(form.class_duration_hours)) || Number(form.class_duration_hours) <= 0))
+      return "Class duration must be greater than 0 hours.";
     if (form.seat_capacity.trim() !== "" && Number(form.seat_capacity) < 1) return "Seat capacity must be at least 1, or left empty for no limit.";
     const hold = Number(form.seat_hold_hours);
     if (!Number.isInteger(hold) || hold < 1 || hold > 720) return "Seat hold must be a whole number of hours between 1 and 720.";
@@ -221,7 +246,7 @@ export function CohortEditor({
         payment_deadline: form.payment_deadline || null,
         seat_hold_hours: Number(form.seat_hold_hours),
         learning_format: form.learning_format,
-        class_schedule: form.class_schedule.trim() || null,
+        class_schedule: formatClassSchedule(form),
         tuition_fee: num(form.tuition_fee),
         early_bird_fee: num(form.early_bird_fee),
         early_bird_deadline: form.early_bird_deadline || null,
@@ -323,6 +348,8 @@ export function CohortEditor({
       <Section title="Schedule and fees">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Start date"><input type="date" className={inputClass} value={form.start_date} onChange={(e) => set("start_date", e.target.value)} /></Field>
+          <Field label="Sessions per week"><input type="number" min="1" step="1" className={inputClass} value={form.sessions_per_week} onChange={(e) => set("sessions_per_week", e.target.value)} placeholder="e.g. 2" /></Field>
+          <Field label="Class duration (hours)"><input type="number" min="0.25" step="0.25" className={inputClass} value={form.class_duration_hours} onChange={(e) => set("class_duration_hours", e.target.value)} placeholder="e.g. 2" /></Field>
           <Field label="End date"><input type="date" className={inputClass} value={form.end_date} onChange={(e) => set("end_date", e.target.value)} /></Field>
           <Field label="Registration deadline"><input type="date" className={inputClass} value={form.registration_deadline} onChange={(e) => set("registration_deadline", e.target.value)} /></Field>
           <Field label="Payment deadline" hint="Last day to pay. Leave empty to use the registration deadline."><input type="date" className={inputClass} value={form.payment_deadline} onChange={(e) => set("payment_deadline", e.target.value)} /></Field>
@@ -337,7 +364,7 @@ export function CohortEditor({
           <Field label="Seat capacity" hint="Leave empty for no limit."><input className={inputClass} inputMode="numeric" value={form.seat_capacity} onChange={(e) => set("seat_capacity", e.target.value)} /></Field>
           <Field label="Seat hold (hours)" hint="How long an unpaid registration keeps its seat."><input className={inputClass} inputMode="numeric" value={form.seat_hold_hours} onChange={(e) => set("seat_hold_hours", e.target.value)} /></Field>
         </div>
-        <Field label="Class schedule"><input className={inputClass} value={form.class_schedule} onChange={(e) => set("class_schedule", e.target.value)} placeholder="Days and times" /></Field>
+        <Field label="Class days and times"><input className={inputClass} value={form.class_schedule} onChange={(e) => set("class_schedule", e.target.value)} placeholder="e.g. Tuesdays and Thursdays, 6-8 PM" /></Field>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Tuition fee (NGN)"><input className={inputClass} inputMode="decimal" value={form.tuition_fee} onChange={(e) => set("tuition_fee", e.target.value)} /></Field>
           <Field label="Early-bird fee (NGN)" hint="Optional."><input className={inputClass} inputMode="decimal" value={form.early_bird_fee} onChange={(e) => set("early_bird_fee", e.target.value)} /></Field>

@@ -1,6 +1,6 @@
-## Updated GitHub Copilot Prompt: Fix Mobile Navigation and Implement Collapsible Course Dropdown
+## Fix Mobile Navigation and Implement Collapsible Course Dropdown
 
-**Role:** Act as a senior full-stack software engineer and UI/UX designer specializing in React, TypeScript, TanStack Start, Tailwind CSS, responsive design, and web accessibility.
+
 
 ### Project Context
 
@@ -69,17 +69,17 @@ Implement the following navigation structure:
 │                                │
 ├────────────────────────────────┤
 │                                │
-│  🏠 Home                       │
+│  Home                       │
 │                                │
-│  📚 All Courses             ▼  │
+│  Courses             ▼      │
 │                                │
-│  📝 Blog                       │
+│  Blog                       │
 │                                │
-│  ℹ️ About                      │
+│  About                      │
 │                                │
-│  📞 Contact                    │
+│  Contact                    │
 │                                │
-│  💳 Payment Plans              │
+│  Payment Plans              │
 │                                │
 │  ┌──────────────────────────┐  │
 │  │       Register Now       │  │
@@ -91,7 +91,7 @@ Implement the following navigation structure:
 When All Courses is expanded:
 
 ```text
-📚 All Courses                 ▲
+All Courses                 ▲
     │
     ├── Artificial Intelligence
     ├── Machine Learning

@@ -48,6 +48,7 @@
     "@tanstack/router-cli": "^1.167.32",
     "@tanstack/router-core": "^1.171.34",
     "@tanstack/router-plugin": "^1.168.32",
+    "@tiptap/core": "^3.35.0",
     "@tiptap/extension-image": "^3.35.0",
     "@tiptap/extension-link": "^3.35.0",
     "@tiptap/extension-table": "^3.35.0",

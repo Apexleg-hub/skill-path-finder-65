@@ -118,6 +118,7 @@ export function sanitizeRichText(html: string | null | undefined): string {
     USE_PROFILES: { html: true },
     FORBID_TAGS: ["h1", "script", "style", "iframe", "object", "embed", "form"],
     FORBID_ATTR: ["style", "srcdoc", "onload", "onerror", "onclick"],
+    ADD_ATTR: ["data-font-size"],
     ADD_TAGS: ["table", "thead", "tbody", "tfoot", "tr", "th", "td"],
   });
 }

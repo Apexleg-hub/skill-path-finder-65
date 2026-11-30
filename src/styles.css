@@ -198,6 +198,15 @@
 .rich-text-editor p,
 .rich-text-content p { margin: 0.9em 0; }
 
+:is(.rich-text-editor, .rich-text-content) [data-font-size="12px"] { font-size: 12px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="14px"] { font-size: 14px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="16px"] { font-size: 16px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="18px"] { font-size: 18px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="20px"] { font-size: 20px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="24px"] { font-size: 24px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="28px"] { font-size: 28px; }
+:is(.rich-text-editor, .rich-text-content) [data-font-size="32px"] { font-size: 32px; }
+
 .rich-text-editor h1,
 .rich-text-editor h2,
 .rich-text-editor h3,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Mark, mergeAttributes } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Underline } from "@tiptap/extension-underline";
@@ -14,6 +15,8 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  Heading2,
+  Heading3,
   Italic,
   Link2,
   List,
@@ -31,6 +34,31 @@ import {
 const toolbarButton =
   "inline-flex size-8 items-center justify-center rounded-md text-sm hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40";
 
+const FONT_SIZES = ["12px", "14px", "16px", "18px", "20px", "24px", "28px", "32px"] as const;
+
+const FontSize = Mark.create({
+  name: "fontSize",
+  addAttributes() {
+    return {
+      size: {
+        default: null,
+        parseHTML: (element: HTMLElement) => {
+          const size = element.getAttribute("data-font-size");
+          return FONT_SIZES.includes(size as (typeof FONT_SIZES)[number]) ? size : null;
+        },
+        renderHTML: (attributes: { size?: string | null }) =>
+          attributes.size ? { "data-font-size": attributes.size } : {},
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-font-size]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", mergeAttributes(HTMLAttributes), 0];
+  },
+});
+
 type Props = {
   value: string;
   onChange: (html: string) => void;
@@ -41,11 +69,13 @@ type Props = {
 export function RichTextEditor({ value, onChange, onUploadImage, onPreview }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [fontSize, setFontSize] = useState("default");
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3] } }),
+      FontSize,
       Underline,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Image.configure({ allowBase64: false, inline: false }),
@@ -55,8 +85,12 @@ export function RichTextEditor({ value, onChange, onUploadImage, onPreview }: Pr
       TableHeader,
       TableCell,
     ],
-    content: value,
+    content: value || "<p></p>",
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onSelectionUpdate: ({ editor }) => {
+      const size = editor.getAttributes("fontSize").size;
+      setFontSize(typeof size === "string" ? size : "default");
+    },
     editorProps: {
       attributes: {
         class: "rich-text-editor min-h-80 max-h-[520px] overflow-y-auto px-5 py-4 focus:outline-none",
@@ -110,20 +144,23 @@ export function RichTextEditor({ value, onChange, onUploadImage, onPreview }: Pr
     <div className="overflow-hidden rounded-md border border-input bg-background">
       <div className="flex flex-wrap items-center gap-1 border-b border-input bg-muted/30 p-2">
         <select
-          aria-label="Heading level"
-          className="mr-1 h-8 rounded-md border border-input bg-background px-2 text-sm"
-          value={editor.isActive("heading", { level: 2 }) ? "2" : editor.isActive("heading", { level: 3 }) ? "3" : "p"}
-          onChange={(e) => {
-            const value = e.target.value;
-            if (value === "p") editor.chain().focus().setParagraph().run();
-            else editor.chain().focus().toggleHeading({ level: Number(value) as 2 | 3 }).run();
+          aria-label="Font size"
+          title="Font size"
+          className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+          value={fontSize}
+          onChange={(event) => {
+            const size = event.target.value;
+            setFontSize(size);
+            if (size === "default") editor.chain().focus().unsetMark("fontSize").run();
+            else editor.chain().focus().setMark("fontSize", { size }).run();
           }}
         >
-          <option value="p">Paragraph</option>
-          <option value="2">Heading 2</option>
-          <option value="3">Heading 3</option>
+          <option value="default">Default</option>
+          {FONT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
         </select>
-
+        <button type="button" className={`${toolbarButton} ${editor.isActive("heading", { level: 2 }) ? "bg-secondary" : ""}`} title="Heading 2" aria-label="Heading 2" aria-pressed={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 className="size-4" /></button>
+        <button type="button" className={`${toolbarButton} ${editor.isActive("heading", { level: 3 }) ? "bg-secondary" : ""}`} title="Heading 3" aria-label="Heading 3" aria-pressed={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 className="size-4" /></button>
+        <button type="button" className={`${toolbarButton} ${editor.isActive("paragraph") ? "bg-secondary" : ""}`} title="Normal paragraph" aria-label="Normal paragraph" aria-pressed={editor.isActive("paragraph")} onClick={() => editor.chain().focus().setParagraph().run()}><span className="text-xs font-semibold">P</span></button>
         <button type="button" className={toolbarButton} title="Bold" aria-label="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="size-4" /></button>
         <button type="button" className={toolbarButton} title="Italic" aria-label="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="size-4" /></button>
         <button type="button" className={toolbarButton} title="Underline" aria-label="Underline" onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon className="size-4" /></button>
